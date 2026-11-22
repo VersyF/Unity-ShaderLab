@@ -119,8 +119,10 @@ Shader "Furina/Furina_NPBR"
             SAMPLER(sampler_metalMap);
          
         //ramp的采样
-        float3 sample_ramp(float diffuse, float specular, float4 lightmap, float metalReflect)
+        float3 sample_ramp(half3 baseColor, float diffuse, float specular, float4 lightmap, float metalReflect)
         {
+            /////漫反射
+
             //_Ramp映射到0.5-1
             float dayOrNight = _dayOrNight * 0.5;
 
@@ -143,17 +145,10 @@ Shader "Furina/Furina_NPBR"
             ramp_v = lerp(ramp_v, lightmap_v_A7, lightmap_IsA7);
             ramp_v = lerp(ramp_v, lightmap_v_A10, lightmap_IsA10);
 
-
-
             //根据粗糙度决定ramp_u (BRDF)
             float ramp_u = lerp(diffuse, specular+diffuse, lightmap.r);
 
-            //是否是金属
-            int isMetalA = step(_metalLightmapA - 0.05 ,lightmap.a);
-            int isMetalB = step(_metalLightmapA + 0.05 ,lightmap.a);
-            int isMetal = isMetalA - isMetalB;
-            
-            ramp_u = lerp(ramp_u, metalReflect, isMetal);
+            //ramp_u = lerp(ramp_u, metalReflect, isMetal);
 
             //采样ramp
             float3 color_ramp = SAMPLE_TEXTURE2D(_ramp, sampler_ramp, float2(ramp_u, ramp_v));
@@ -161,6 +156,15 @@ Shader "Furina/Furina_NPBR"
             //判断亮面
             float isBright = smoothstep(_bright - 0.05, _bright, ramp_u);
             half3 blingphong = half3(ramp_u, ramp_u, ramp_u);
+
+
+            ////镜面反射
+
+
+            //是否是金属
+            int isMetalA = step(_metalLightmapA - 0.05 ,lightmap.a);
+            int isMetalB = step(_metalLightmapA + 0.05 ,lightmap.a);
+            int isMetal = isMetalA - isMetalB;
             
             //
             half3 result = lerp(color_ramp, blingphong, isBright);
@@ -191,21 +195,57 @@ Shader "Furina/Furina_NPBR"
             return diffuse;
         }
 
-        //高光系数的计算
-        float Spec(float NdotH, float4 lightmap)
+        //法线分布函数
+        //已停用
+        float DGGX(float NdotH, float roughness){
+            float alpha = pow(roughness, 2);
+            float alpha2 = pow(alpha, 2);
+
+            float denominator = pow(NdotH, 2) * (alpha2 - 1) + 1;
+            denominator = pow(denominator, 2);
+            denominator = denominator * 3.1415f;
+
+            return alpha2 / denominator;
+        }
+
+        //菲涅尔项
+
+        //镜面反射的计算
+        float3 Spec(float3 normalWS, float3 lightWS, float3 viewWS, float4 lightmap)
         {
-            NdotH = saturate(NdotH);
+            float H = normalize(viewWS + lightWS);
+            float NdotH = saturate(dot(normalWS, H));
+
+            float coe_highlight = 0;
+
 
             //是否是白天
             float isDaylight = _dayOrNight * 0.5 + 0.5;
             float lightStrength = isDaylight * 0.1;
 
+            ////BlingPhong
             NdotH += lightStrength * lightmap.b;
             float strength_highlight = lerp(20, 80, lightmap.b);
-            float coe_highlight = pow(NdotH, strength_highlight);
+            coe_highlight = pow(NdotH, strength_highlight);
 
-            return coe_highlight;
+
+            //判断光线是否在半球面内
+            float lightInside = dot(lightWS, normalWS);
+            lightInside = step(0, lightInside);
+
+            //coe_highlight = lerp(0, coe_highlight, lightInside);
+
+            //结果
+            float3 result = float3(coe_highlight, coe_highlight, coe_highlight);
+
+            return result;
         }
+
+        float3 BRDF(float3 diffuse, float3 specular){
+            return 0;
+        }
+
+
 
         //SDF阴影
         //L：指向光源
@@ -261,33 +301,39 @@ Shader "Furina/Furina_NPBR"
            return ambient + mainLight;
         }
 
-        half4 Body(half4 baseColor, half4 lightmap, float NdotL, float NdotH, float3 nDirVS, float3 nDirWS)
+        half4 Body(half4 baseColor, half4 lightmap, float3 normalWS, float3 lightWS, float3 viewWS, float3 nDirVS)
         {
+            float H = normalize(lightWS + viewWS);
+            float NdotL = dot(normalWS, lightWS);
+            float NdotH = dot(normalWS, H);
+
             //环境光遮蔽
             float coe_AO = AO(lightmap);
                 
             //漫反射计算
             float diffuse = Diff(NdotL, coe_AO);
 
-            //高光计算
-            float specular = Spec(NdotH, lightmap);
+            //镜面计算
+            float3 specular = Spec(normalWS, lightWS, viewWS, lightmap);
 
             //金属反射
             float metalReflect = MetalReflect(nDirVS);
 
             //ramp采样
-            half3 color_ramp = sample_ramp(diffuse, specular, lightmap, metalReflect);
+            half3 color_ramp = sample_ramp(baseColor.rgb ,diffuse, specular, lightmap, metalReflect);
 
             //自发光
             half3 glow = Emit(baseColor);
 
             //光源
             half3 mainLight = GetMainLight().color;
-            half3 ambient = SampleSH(nDirWS);
+            half3 ambient = SampleSH(normalWS);
 
-            half3 color = mainLight * color_ramp * baseColor.rgb
+            half3 color = mainLight * color_ramp 
                                + ambient *  baseColor.rgb
                                + glow;
+
+            return half4(specular, 1);
 
             return half4(color ,1);
         }
@@ -296,9 +342,9 @@ Shader "Furina/Furina_NPBR"
         {
             int sdf = SDF(GetMainLight().direction, uv);
 
-            half3 color_ramp_face = sample_ramp(sdf, sdf, half4(0, 0, 0, 4), float3(0, 0, 0));
+            half3 color_ramp_face = sample_ramp(baseColor.rgb, sdf, sdf, half4(0, 0, 0, 4), float3(0, 0, 0));
 
-            half3 color_face = baseColor * color_ramp_face ;
+            half3 color_face = color_ramp_face ;
 
             return half4(color_face, 1);
         }
@@ -398,7 +444,7 @@ Shader "Furina/Furina_NPBR"
                 }
                 else
                 {  
-                    return Body(baseColor, lightmap, NdotL, NdotH, nDirVS, nDirWS);
+                    return Body(baseColor, lightmap, nDirWS, lDirWS, vDirWS, nDirVS);
                 }
 
             }
@@ -478,7 +524,7 @@ Shader "Furina/Furina_NPBR"
                 float NdotV = dot(nDirWS, vDirWS);  //菲涅尔
 
 
-                return Body(baseColor, lightmap, NdotL, NdotH, nDirVS, nDirWS);
+                return Body(baseColor, lightmap, nDirWS, lDirWS, vDirWS, nDirVS);
 
 
             }

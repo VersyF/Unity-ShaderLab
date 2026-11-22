@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Avatar_Girl_Sword_Furina_Mat_Effect
-  m_Shader: {fileID: 4800000, guid: 026b1ddf6ce0968439f06673bcebf2c0, type: 3}
+  m_Shader: {fileID: 4800000, guid: 76d42d7fd3f655f46a782c80d80548eb, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -148,6 +148,7 @@ Material:
     - _genshinShader: 0
     - _gloss: 1
     - _glossStrength: 1
+    - _glow: 1
     - _grey: 1.14
     - _lightmapA0: 5
     - _lightmapA1: 4
@@ -157,6 +158,7 @@ Material:
     - _lightmapA4: 2
     - _lightmapA5: 3
     - _lightmapA7: 1
+    - _metalLightmapA: 0.5
     - _outline: 0.121
     m_Colors:
     - _BaseColor: {r: 0.7353569, g: 0.7353569, b: 0.7353569, a: 1}
