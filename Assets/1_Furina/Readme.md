@@ -40,5 +40,9 @@ Furina：排查问题，多pass能正常运行。添加描边
 Furina：添加光源颜色（主光 + 环境光）
 ![alt text](MarkdownPicture/image-4.png)
 
-  
-  
+
+
+12.11
+
+添加了MetalMap，修改了渲染流程。  
+![alt text](MarkdownPicture/image-5.png)

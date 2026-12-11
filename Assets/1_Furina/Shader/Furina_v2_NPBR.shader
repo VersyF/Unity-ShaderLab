@@ -173,7 +173,7 @@ Shader "Furina/Furina_NPBR"
             //float test = step(_grey, halflambert);
             //return half3(test, test, test);
             //return color_ramp ;
-            return result;
+            return result * baseColor;
         }
 
         //环境光遮蔽的获取
@@ -197,6 +197,7 @@ Shader "Furina/Furina_NPBR"
 
         //法线分布函数
         //已停用
+        /*
         float DGGX(float NdotH, float roughness){
             float alpha = pow(roughness, 2);
             float alpha2 = pow(alpha, 2);
@@ -207,36 +208,63 @@ Shader "Furina/Furina_NPBR"
 
             return alpha2 / denominator;
         }
+        */
 
         //菲涅尔项
+        /*float3 Fresnel(float4 lightmap, float3 normalWS, float3 normalVS, float3 viewWS, float3 lightWS)
+        {
+            float3 f0_metal = float3(0.97, 0.97, 0.97);     //待定，最好取albedo
+
+            float2 uv_metalMap = normalVS.xy * 0.5 + 0.5;
+            float3 coe_metal = SAMPLE_TEXTURE2D(_metalMap, sampler_metalMap, uv_metalMap);
+
+            float3 coe_nonmetal = 1 - saturate(dot(viewWS, normalWS));
+            coe_nonmetal = pow(coe_nonmetal, 5);
+            coe_nonmetal = step(0.5, coe_nonmetal);
+
+            float3 result = lerp(coe_nonmetal, coe_metal, lightmap.b);
+
+            return result;
+        }*/
 
         //镜面反射的计算
-        float3 Spec(float3 normalWS, float3 lightWS, float3 viewWS, float4 lightmap)
+        float3 Spec(float3 baseColor, float3 normalWS, float3 normalVS, float3 lightWS, float3 viewWS, float4 lightmap)
         {
-            float H = normalize(viewWS + lightWS);
+            float3 H = normalize(viewWS + lightWS);
             float NdotH = saturate(dot(normalWS, H));
 
             float coe_highlight = 0;
 
-
+            ////光滑度部分 (逻辑混乱)
             //是否是白天
             float isDaylight = _dayOrNight * 0.5 + 0.5;
-            float lightStrength = isDaylight * 0.1;
+            float lightStrength = isDaylight * 0.01;
 
-            ////BlingPhong
+            //BlingPhong
             NdotH += lightStrength * lightmap.b;
-            float strength_highlight = lerp(20, 80, lightmap.b);
+            float strength_highlight = lerp(80, 10, lightmap.b);
             coe_highlight = pow(NdotH, strength_highlight);
 
+            ////金属度部分
+            float2 uv_metalMap = normalVS.xy * 0.5 + 0.5;
+            float3 coe_metal = SAMPLE_TEXTURE2D(_metalMap, sampler_metalMap, uv_metalMap).rgb;
+            coe_metal *= baseColor;
+
+            int isMetalA = step(_metalLightmapA - 0.05 ,lightmap.a);
+            int isMetalB = step(_metalLightmapA + 0.05 ,lightmap.a);
+            int isMetal = isMetalA - isMetalB;
+
+            coe_metal = lerp(0, coe_metal, isMetal);
+
+            float3 result = float3(coe_highlight, coe_highlight, coe_highlight) + coe_metal;
 
             //判断光线是否在半球面内
             float lightInside = dot(lightWS, normalWS);
             lightInside = step(0, lightInside);
 
-            //coe_highlight = lerp(0, coe_highlight, lightInside);
+            result = lerp(0, result, lightInside);
 
             //结果
-            float3 result = float3(coe_highlight, coe_highlight, coe_highlight);
 
             return result;
         }
@@ -301,7 +329,7 @@ Shader "Furina/Furina_NPBR"
            return ambient + mainLight;
         }
 
-        half4 Body(half4 baseColor, half4 lightmap, float3 normalWS, float3 lightWS, float3 viewWS, float3 nDirVS)
+        half4 Body(half4 baseColor, half4 lightmap, float3 normalWS, float3 normalVS, float3 lightWS, float3 viewWS, float3 nDirVS)
         {
             float H = normalize(lightWS + viewWS);
             float NdotL = dot(normalWS, lightWS);
@@ -314,7 +342,7 @@ Shader "Furina/Furina_NPBR"
             float diffuse = Diff(NdotL, coe_AO);
 
             //镜面计算
-            float3 specular = Spec(normalWS, lightWS, viewWS, lightmap);
+            float3 specular = Spec(baseColor ,normalWS, normalVS, lightWS, viewWS, lightmap);
 
             //金属反射
             float metalReflect = MetalReflect(nDirVS);
@@ -333,7 +361,7 @@ Shader "Furina/Furina_NPBR"
                                + ambient *  baseColor.rgb
                                + glow;
 
-            return half4(specular, 1);
+            //return half4(specular, 1);
 
             return half4(color ,1);
         }
@@ -444,7 +472,7 @@ Shader "Furina/Furina_NPBR"
                 }
                 else
                 {  
-                    return Body(baseColor, lightmap, nDirWS, lDirWS, vDirWS, nDirVS);
+                    return Body(baseColor, lightmap, nDirWS, nDirVS, lDirWS, vDirWS, nDirVS);
                 }
 
             }
@@ -524,7 +552,7 @@ Shader "Furina/Furina_NPBR"
                 float NdotV = dot(nDirWS, vDirWS);  //菲涅尔
 
 
-                return Body(baseColor, lightmap, nDirWS, lDirWS, vDirWS, nDirVS);
+                return Body(baseColor, lightmap, nDirWS, nDirVS, lDirWS, vDirWS, nDirVS);
 
 
             }

@@ -194,7 +194,7 @@ Shader "Furina/Furina_Body_RE"
             float isDaylight = _dayOrNight * 0.5 + 0.5;
             float lightStrength = isDaylight * 0.1;
 
-            NdotH += lightStrength * lightmap.r;
+            NdotH += lightStrength * lightmap.r * 0.65;
             float strength_highlight = lerp(20, 80, lightmap.r);
             float coe_highlight = pow(NdotH, strength_highlight);
 
@@ -272,7 +272,7 @@ Shader "Furina/Furina_Body_RE"
 
             half3 color = color_ramp * baseColor.rgb + glow;
 
-            return half4(specular, specular, specular, 1);
+            //return half4(specular, specular, specular, 1);
             return half4(color ,1);
         }
 
