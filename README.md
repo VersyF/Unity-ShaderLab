@@ -337,3 +337,12 @@ Furina：排查问题，多pass能正常运行。添加描边
 11.21
 
 Furina：添加光源颜色（主光 + 环境光）
+
+12.11
+
+Furina:添加了MetalMap，修改了渲染流程。  
+Furina:添加了迎光面菲涅尔  
+
+12.14
+
+Furina:修复：ambient 乘 brdf，颜色修正  

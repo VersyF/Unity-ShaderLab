@@ -45,4 +45,13 @@ Furina：添加光源颜色（主光 + 环境光）
 12.11
 
 添加了MetalMap，修改了渲染流程。  
-![alt text](MarkdownPicture/image-5.png)
+![alt text](MarkdownPicture/image-5.png)  
+![alt text](MarkdownPicture/image-6.png)
+
+添加了迎光面菲涅尔  
+![alt text](MarkdownPicture/image-7.png)
+
+12.14
+修复：ambient 乘 brdf，颜色修正  
+![alt text](MarkdownPicture/image-8.png)  
+![alt text](MarkdownPicture/image-9.png)

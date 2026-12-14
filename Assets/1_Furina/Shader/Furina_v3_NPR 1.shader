@@ -7,6 +7,7 @@ Shader "Furina/Furina_v3_NPR"
         //面板参数
         [Space(20.0)]
         [Toggle]_IsFace( "是否是脸部" , float) = 0.0
+        [Toggle]_dayOrNight("是否是白天" , float) = 0.0
 
         [Space(15.0)]
         [NoScaleOffset]_diffuse( "Diffuse" , 2d) = "white"{}
@@ -31,7 +32,7 @@ Shader "Furina/Furina_v3_NPR"
         [Space(30.0)]
 
         [NoScaleOffset]_ramp( "Shadow_Ramp" , 2d) = "white"{}
-        [Toggle]_dayOrNight("是否是白天" , float) = 0.0
+
         [Space(8.0)]
         _lightmapA10("a=1.0_Ramp条数" , Range(1, 5)) = 4
         _lightmapA7("a=0.7_Ramp条数" , Range(1, 5)) = 1
@@ -334,7 +335,7 @@ Shader "Furina/Furina_v3_NPR"
             half3 ambient = SampleSH(normalWS);
 
             half3 color = mainLight * brdf 
-                               + ambient *  baseColor.rgb 
+                               + ambient * brdf; 
                                + glow;
 
             //return float4(fresnel, 1);
