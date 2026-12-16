@@ -121,6 +121,7 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
+    - _Channel: 0
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -172,7 +173,7 @@ Material:
     - _lightmapA5: 3
     - _lightmapA7: 1
     - _metalLightmapA: 0.3
-    - _outline: 0.319
+    - _outline: 0.811
     m_Colors:
     - _BaseColor: {r: 0.7353569, g: 0.7353569, b: 0.7353569, a: 1}
     - _Color: {r: 0.7353569, g: 0.7353569, b: 0.7353569, a: 1}
@@ -180,9 +181,9 @@ Material:
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _glow: {r: 1, g: 1, b: 1, a: 1}
     - _metalMapColor: {r: 1, g: 1, b: 1, a: 1}
-    - _outlineColor0: {r: 1, g: 0, b: 0, a: 0}
-    - _outlineColor1: {r: 0, g: 1, b: 0, a: 0}
-    - _outlineColor2: {r: 0, g: 0, b: 1, a: 0}
-    - _outlineColor3: {r: 1, g: 1, b: 0, a: 0}
-    - _outlineColor4: {r: 0.5, g: 0, b: 1, a: 0}
+    - _outlineColor0: {r: 0.41235313, g: 0.44698894, b: 0.6226415, a: 0}
+    - _outlineColor1: {r: 0.3207547, g: 0.16304523, b: 0.084122434, a: 0}
+    - _outlineColor2: {r: 0.08155921, g: 0.08155921, b: 0.5471698, a: 0}
+    - _outlineColor3: {r: 1, g: 1, b: 1, a: 0}
+    - _outlineColor4: {r: 0.6301887, g: 0.44589755, b: 0.32222852, a: 0}
   m_BuildTextureStacks: []

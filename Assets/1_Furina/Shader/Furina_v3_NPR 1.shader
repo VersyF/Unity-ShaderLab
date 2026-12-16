@@ -13,6 +13,7 @@ Shader "Furina/Furina_v3_NPR"
         [NoScaleOffset]_diffuse( "Diffuse" , 2d) = "white"{}
         _fresnel( "边缘光范围" , Range(0.0, 10.0)) = 1.7
         _edgeLight( "边缘光强度" , Range(0.0, 1.0)) = 0.02
+
         [Space(8.0)]
         _diffuseA( "Alpha(1透明, 2自发光)" , Range(0.0, 2.0)) = 0
         _Cutoff( "透明阈值" , Range(0.0, 1.0)) = 1.0
@@ -547,12 +548,14 @@ Shader "Furina/Furina_v3_NPR"
 				float4 vertex : POSITION;
 				float3 normal :NORMAL;
 				float3 tangent : TANGENT;
+                float4 vcolor:COLOR;
+                float4 uv: TEXCOORD0;
 			};
 
 			struct v2f
 			{
 				float4 pos : SV_POSITION;
-
+                float4 uv : TEXCOORD0;
 			};
 
 			v2f vert(appdata v)
@@ -570,18 +573,35 @@ Shader "Furina/Furina_v3_NPR"
 
 				float4 pos = positionInputs.positionCS;
 
+                float4 vertexColor = v.vcolor;
 
-
-				pos = pos + float4(normalCS.xy, 0, 0) * _outline * pos.w * 0.005;
+				pos = pos + float4(normalCS.xy, 0, 0) * vertexColor.a * _outline * pos.w * 0.01;
 				o.pos = pos;
 
+                o.uv = v.uv;
 
 				return o;
 			}
 
 			half4 frag(v2f i) : SV_Target
 			{
-				return half4(0,0,0,1);
+                float4 lightmap = SAMPLE_TEXTURE2D(_lightmap, sampler_lightmap, i.uv.rg).rgba;  //lightmap
+
+                //分离lightmap.a各材质
+                float lightmapA2 = step(0.25, lightmap.a);  //0.3
+                float lightmapA3 = step(0.45, lightmap.a);  //0.5
+                float lightmapA4 = step(0.65, lightmap.a);  //0.7
+                float lightmapA5 = step(0.95, lightmap.a);  //1.0
+                //重组lightmap.a
+                float3 outlineColor = _outlineColor0;  //0.0
+                outlineColor = lerp(outlineColor, _outlineColor1, lightmapA2);  //0.3
+                outlineColor = lerp(outlineColor, _outlineColor2, lightmapA3);  //0.5
+                outlineColor = lerp(outlineColor, _outlineColor3, lightmapA4);  //0.7
+                outlineColor = lerp(outlineColor, _outlineColor4, lightmapA5);  //1.0
+
+                outlineColor = lerp(outlineColor, _outlineColor0, _IsFace);
+
+				return half4(outlineColor,1);
 			}
 		ENDHLSL
 		}

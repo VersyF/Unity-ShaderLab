@@ -51,7 +51,15 @@ Furina：添加光源颜色（主光 + 环境光）
 添加了迎光面菲涅尔  
 ![alt text](MarkdownPicture/image-7.png)
 
-12.14
+12.14  
+
 修复：ambient 乘 brdf，颜色修正  
 ![alt text](MarkdownPicture/image-8.png)  
 ![alt text](MarkdownPicture/image-9.png)
+
+12.16
+
+手调描边颜色，  
+修复：face不用分lightmap.a分描边材质  
+![alt text](MarkdownPicture/image-10.png)  
+![alt text](MarkdownPicture/image-11.png)
